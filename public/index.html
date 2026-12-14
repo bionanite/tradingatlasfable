@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <title>Trading Atlas</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23f0b44c'%3E%3Crect x='2' y='2' width='5' height='5' rx='1'/%3E%3Crect x='17' y='2' width='5' height='5' rx='1'/%3E%3Crect x='9.5' y='9.5' width='5' height='5' rx='1'/%3E%3Crect x='2' y='17' width='5' height='5' rx='1'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">
+        <svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="2" y="2" width="5" height="5" rx="1" />
+          <rect x="9.5" y="2" width="5" height="5" rx="1" opacity=".35" />
+          <rect x="17" y="2" width="5" height="5" rx="1" />
+          <rect x="2" y="9.5" width="5" height="5" rx="1" opacity=".35" />
+          <rect x="9.5" y="9.5" width="5" height="5" rx="1" />
+          <rect x="17" y="9.5" width="5" height="5" rx="1" opacity=".35" />
+          <rect x="2" y="17" width="5" height="5" rx="1" />
+          <rect x="9.5" y="17" width="5" height="5" rx="1" opacity=".35" />
+          <rect x="17" y="17" width="5" height="5" rx="1" opacity=".35" />
+        </svg>
+        <h1>Trading Atlas</h1>
+        <span class="badge" title="No real orders are placed">Paper tournament on real prices</span>
+      </div>
+      <div class="top-actions">
+        <button class="btn" id="marketBtn" type="button" hidden title="Choose a different battleground">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h13M14 4l3 3-3 3M20 17H7M10 14l-3 3 3 3" /></svg>
+          <span id="marketName"></span>
+        </button>
+        <button class="btn" id="shuffleBtn" type="button" hidden title="Run this battleground again with a fresh random set of 1,000 agents">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5" /></svg>
+          <span>New agents</span>
+        </button>
+        <button class="btn ghost" id="rulesBtn" type="button" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg>
+          <span>How it works</span>
+        </button>
+        <button class="btn ghost icon" id="themeBtn" type="button" aria-label="Switch between dark and light theme">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" /></svg>
+        </button>
+      </div>
+    </header>
+
+    <div id="loading" class="state" role="status">Loading…</div>
+    <div id="error" class="state error" role="alert" hidden></div>
+
+    <section id="picker" class="picker" hidden aria-labelledby="pickerTitle">
+      <h2 class="picker-title" id="pickerTitle">Choose the battleground</h2>
+      <p class="picker-sub">1,000 agents, 1,000 USDT each, one death per round. Pick what they fight over.</p>
+      <div class="pick-agents">
+        <span class="pick-agents-label" id="agentsLabel">Agents</span>
+        <div class="seg" role="group" aria-labelledby="agentsLabel">
+          <button type="button" class="seg-btn is-on" data-agents="fresh" aria-pressed="true">Fresh random 1,000</button>
+          <button type="button" class="seg-btn" data-agents="original" aria-pressed="false">Original 1,000</button>
+        </div>
+        <span class="pick-agents-hint" id="agentsHint"></span>
+      </div>
+      <button type="button" class="pick-all" data-market="all">
+        <span class="pick-all-text">
+          <span class="pick-all-title">Whole market</span>
+          <span class="pick-all-sub" id="pickAllSub">Every market at once. Each agent chooses its own mix of crypto, stocks, commodities and indices.</span>
+        </span>
+        <span class="pick-go">Start<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></span>
+      </button>
+      <p class="picker-or">Or put all 1,000 agents on a single market</p>
+      <div id="pickGroups"></div>
+      <p class="picker-status" id="pickStatus" role="status"></p>
+    </section>
+
+    <div id="app" hidden>
+      <section class="ticker" id="tickerBar" aria-label="Market moves since the start of the tournament">
+        <span class="ticker-label">Since 1 Jan</span>
+        <div class="ticker-track" id="ticker"></div>
+      </section>
+
+      <section class="transport" aria-label="Playback">
+        <div class="transport-buttons">
+          <button class="btn primary" id="playBtn" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true" id="playIcon"><path d="M7 4.5v15l12-7.5z" /></svg>
+            <span id="playLabel">Play</span>
+          </button>
+          <button class="btn icon" id="prevBtn" type="button" aria-label="Previous round">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+          </button>
+          <button class="btn icon" id="nextBtn" type="button" aria-label="Next round">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+          </button>
+          <label class="speed">
+            <span class="sr-only">Playback speed</span>
+            <select id="speed">
+              <option value="2">Slow</option>
+              <option value="10" selected>Normal</option>
+              <option value="40">Fast</option>
+              <option value="160">Very fast</option>
+            </select>
+          </label>
+        </div>
+        <div class="scrub">
+          <input id="scrub" type="range" min="0" max="999" value="0" step="1" aria-label="Round" />
+          <div class="months" id="months" aria-hidden="true"></div>
+        </div>
+        <div class="clock" aria-live="off">
+          <div class="clock-round"><span id="roundNow">Start</span><span class="of" id="roundOf"></span></div>
+          <div class="clock-date" id="roundDate"></div>
+        </div>
+      </section>
+
+      <section class="tiles" aria-label="Tournament status">
+        <div class="tile">
+          <div class="tile-label">Agents alive</div>
+          <div class="tile-value" id="tAlive">1,000</div>
+          <div class="tile-sub" id="tAliveSub">of 1,000</div>
+        </div>
+        <div class="tile">
+          <div class="tile-label">Prize pool</div>
+          <div class="tile-value"><span id="tPot">1,000,000</span><span class="unit">USDT</span></div>
+          <div class="tile-sub" id="tPotSub">All money still in the game</div>
+        </div>
+        <div class="tile">
+          <div class="tile-label">Lost to trading costs</div>
+          <div class="tile-value"><span id="tCosts">0</span><span class="unit">USDT</span></div>
+          <div class="tile-sub">Fees, spread, slippage, financing</div>
+        </div>
+        <div class="tile">
+          <div class="tile-label">Market profit and loss</div>
+          <div class="tile-value"><span id="tMarket">0</span><span class="unit">USDT</span></div>
+          <div class="tile-sub">What positions earned before costs</div>
+        </div>
+      </section>
+
+      <div class="champion" id="champion" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8l3.5 3L12 5l3.5 6L19 8l-1.5 10h-11z" /></svg>
+        <div>
+          <div class="champion-title">Last trader standing: <button type="button" class="link" id="championName"></button></div>
+          <div class="champion-sub" id="championSub"></div>
+        </div>
+      </div>
+
+      <main class="layout">
+        <div class="col">
+          <section class="panel arena p-arena">
+            <div class="panel-head">
+              <div>
+                <h2>The arena</h2>
+                <p class="hint">One square per agent. Click a square to open its strategy.</p>
+              </div>
+              <div class="seg" role="group" aria-label="Colour squares by">
+                <button type="button" class="seg-btn is-on" data-mode="round" aria-pressed="true">This round</button>
+                <button type="button" class="seg-btn" data-mode="total" aria-pressed="false">Since start</button>
+              </div>
+            </div>
+            <div class="canvas-wrap" id="gridWrap">
+              <canvas id="grid" role="img" aria-label="Grid of 1000 agents coloured by profit or loss"></canvas>
+              <div class="tip" id="gridTip" hidden></div>
+            </div>
+            <div class="legend">
+              <div class="legend-scale">
+                <span id="legLo">−1%</span>
+                <span class="legend-bar" aria-hidden="true"></span>
+                <span id="legHi">+1%</span>
+                <span class="legend-note" id="legNote">return this round</span>
+              </div>
+              <div class="legend-keys">
+                <span><i class="key key-dead"></i>Dead</span>
+                <span><i class="key key-dying"></i>Died this round</span>
+                <span><i class="key key-lead"></i>Leader</span>
+              </div>
+            </div>
+          </section>
+          <section class="panel p-price" id="pricePanel" hidden>
+            <div class="panel-head">
+              <div>
+                <h2 id="priceTitle">Price</h2>
+                <p class="hint" id="priceHint"></p>
+              </div>
+            </div>
+            <div class="chart" id="priceChart"></div>
+          </section>
+          <section class="panel p-surv">
+            <div class="panel-head">
+              <div>
+                <h2>Who is surviving</h2>
+                <p class="hint">Share of each group still alive. Click a row to highlight it in the arena.</p>
+              </div>
+              <button type="button" class="btn ghost small" id="clearFilter" hidden>Clear highlight</button>
+            </div>
+            <div class="bars" id="bars"></div>
+          </section>
+        </div>
+        <div class="col">
+          <section class="panel p-deaths">
+            <div class="panel-head"><h2>Latest deaths</h2><span class="count" id="deathCount"></span></div>
+            <ol class="feed" id="feed"></ol>
+          </section>
+          <section class="panel p-board">
+            <div class="panel-head"><h2>Leaderboard</h2><span class="count">By trading profit</span></div>
+            <table class="table" id="board">
+              <thead>
+                <tr><th class="num">#</th><th>Agent</th><th class="num">Traded</th><th class="num">Equity</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </section>
+          <section class="panel p-pot">
+            <div class="panel-head">
+              <div>
+                <h2>Prize pool</h2>
+                <p class="hint">Total money held by living agents, in USDT. Click the chart to jump to a round.</p>
+              </div>
+            </div>
+            <div class="chart" id="potChart"></div>
+          </section>
+        </div>
+        <section class="panel wide p-tape">
+          <div class="panel-head">
+            <div>
+              <h2>Biggest trades this round</h2>
+              <p class="hint" id="tapeHint"></p>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="table" id="tape">
+              <thead>
+                <tr>
+                  <th>Time (UTC)</th><th>Agent</th><th>Side</th><th>Market</th>
+                  <th class="num">Size (USDT)</th><th class="num">Fill price</th><th class="num">Slippage</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p class="empty" id="tapeEmpty" hidden>Press Play or step forward to see the first round's trades.</p>
+        </section>
+      </main>
+
+      <footer class="foot">
+        <span id="footMeta"></span>
+        <span>Simulation only. Prices are real; fills, spreads and fees are modelled. Not financial advice.</span>
+      </footer>
+    </div>
+
+    <aside class="drawer" id="drawer" aria-label="Agent details" hidden>
+      <div class="drawer-head">
+        <div>
+          <div class="drawer-kicker" id="dKicker"></div>
+          <h2 id="dName"></h2>
+        </div>
+        <button class="btn ghost icon" id="drawerClose" type="button" aria-label="Close agent details">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      </div>
+      <div class="drawer-body">
+        <div class="status" id="dStatus"></div>
+        <p class="desc" id="dDesc"></p>
+        <div class="chips" id="dChips"></div>
+        <h3>Whole tournament</h3>
+        <p class="hint">Totals over the agent's entire run, not just up to the round on screen.</p>
+        <dl class="stats" id="dStats"></dl>
+        <h3>Trading profit over its life</h3>
+        <p class="hint">Cumulative, in USDT, excluding inherited money.</p>
+        <div class="chart small" id="dChart"></div>
+        <h3 id="dPosTitle">Positions at death</h3>
+        <div class="chips" id="dPos"></div>
+        <h3>Last trades</h3>
+        <table class="table compact" id="dTrades">
+          <thead><tr><th>Round time</th><th>Side</th><th>Market</th><th class="num">Size</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </aside>
+
+    <dialog id="rules" aria-labelledby="rulesTitle">
+      <div class="dialog-head">
+        <h2 id="rulesTitle">How the tournament works</h2>
+        <button class="btn ghost icon" id="rulesClose" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      </div>
+      <div class="dialog-body" id="rulesBody"></div>
+    </dialog>
+
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

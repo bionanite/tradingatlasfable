@@ -1,0 +1,17 @@
+{
+  "name": "trading-atlas",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A 1000-agent last-trader-standing paper tournament replayed on real 2026 hourly prices.",
+  "scripts": {
+    "fetch": "node src/fetch.js",
+    "tournament": "node src/run.js",
+    "start": "node src/server.js",
+    "test": "node --test \"test/*.test.js\"",
+    "all": "node src/fetch.js && node src/run.js && node src/server.js"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
